@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>帮助与反馈 - 课时管理</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="header">
+      <h1>帮助与反馈</h1>
+      <p>常见问题解答</p>
+    </div>
+
+    <div class="help-content">
+      <div class="help-section">
+        <div class="help-section-title">使用指南</div>
+        
+        <div class="help-faq-item">
+          <div class="help-faq-question">
+            <span>如何添加课时？</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div class="help-faq-answer">
+            点击首页右下角的「+」按钮，填写课时信息后点击「保存课时」即可。系统会自动计算课时数。
+          </div>
+        </div>
+
+        <div class="help-faq-item">
+          <div class="help-faq-question">
+            <span>如何删除课时？</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div class="help-faq-answer">
+            在首页课时列表中，向右滑动课时记录超过90%即可触发删除。此设计可有效防止误操作。
+          </div>
+        </div>
+
+        <div class="help-faq-item">
+          <div class="help-faq-question">
+            <span>时段冲突检测是什么？</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div class="help-faq-answer">
+            系统会自动检测同一天是否存在时间段重叠的课时，避免重复排班。添加或编辑课时时，如果检测到冲突会弹出提示。
+          </div>
+        </div>
+
+        <div class="help-faq-item">
+          <div class="help-faq-question">
+            <span>如何导出课时数据？</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div class="help-faq-answer">
+            在日历页面点击「导出CSV」按钮，可将当月课时数据导出为CSV文件。也可以在个人中心点击「导出报表」。
+          </div>
+        </div>
+
+        <div class="help-faq-item">
+          <div class="help-faq-question">
+            <span>课时数是如何计算的？</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M5 12h14"/>
+              <path d="M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div class="help-faq-answer">
+            课时数按时间差自动计算，每30分钟等于0.5课时。例如：1小时=1课时，1小时30分钟=1.5课时。
+          </div>
+        </div>
+      </div>
+
+      <div class="help-section">
+        <div class="help-section-title">意见反馈</div>
+        
+        <div class="feedback-form">
+          <textarea class="feedback-textarea" id="feedbackInput" placeholder="请输入您的意见或建议..."></textarea>
+          <button class="btn btn-primary" id="submitFeedback" style="margin-top: 15px;">提交反馈</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-bar">
+      <div class="tab-item" onclick="location.href='index.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="location.href='calendar.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>日历</span>
+      </div>
+      <div class="tab-item" onclick="location.href='profile.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { showToast } from './utils.js';
+
+    document.querySelectorAll('.help-faq-question').forEach(item => {
+      item.addEventListener('click', () => {
+        item.classList.toggle('active');
+        const answer = item.nextElementSibling;
+        answer.classList.toggle('show');
+      });
+    });
+
+    document.getElementById('submitFeedback').addEventListener('click', () => {
+      const feedback = document.getElementById('feedbackInput').value.trim();
+      
+      if (!feedback) {
+        showToast('请输入反馈内容', 'error');
+        return;
+      }
+
+      const data = {
+        feedback,
+        userId: localStorage.getItem('user_id'),
+        userName: localStorage.getItem('user_name'),
+        timestamp: new Date().toISOString()
+      };
+
+      localStorage.setItem('lastFeedback', JSON.stringify(data));
+      
+      showToast('反馈已提交，感谢您的意见！');
+      document.getElementById('feedbackInput').value = '';
+    });
+  </script>
+</body>
+</html>

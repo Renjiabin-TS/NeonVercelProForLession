@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>课时管理</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="page-container">
+    <div class="header">
+      <h1>课时管理</h1>
+      <p>欢迎回来，<span id="userName">用户</span></p>
+    </div>
+
+    <div class="stats-panel">
+      <div class="stat-item">
+        <div class="stat-value primary" id="totalHours">0.0</div>
+        <div class="stat-label">本月课时</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value success" id="oneOnOneHours">0.0</div>
+        <div class="stat-label">一对一</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value warning" id="groupHours">0.0</div>
+        <div class="stat-label">班课</div>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-title">
+        <span>最近课时</span>
+        <a href="calendar.html">查看日历</a>
+      </div>
+      <ul class="lesson-list" id="lessonList">
+        <li class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 4h-14a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2z"/>
+            <rect x="1" y="9" width="22" height="12"/>
+            <path d="M16 2v4"/>
+            <path d="M8 2v4"/>
+            <path d="M3 13h18"/>
+          </svg>
+          <p>暂无课时记录</p>
+        </li>
+      </ul>
+    </div>
+
+    <a href="add.html" class="add-btn" id="addBtn">
+      <svg viewBox="0 0 24 24" fill="currentColor">
+        <path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+      </svg>
+    </a>
+
+    <div class="tab-bar">
+      <div class="tab-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span>首页</span>
+      </div>
+      <div class="tab-item" onclick="location.href='calendar.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>日历</span>
+      </div>
+      <div class="tab-item" onclick="location.href='profile.html'">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { generateUserId, getUserName, showToast } from './utils.js';
+    import { fetchLessons, fetchStatistics, deleteLesson } from './api.js';
+
+    const userId = generateUserId();
+
+    document.getElementById('userName').textContent = getUserName();
+
+    function checkEmailVerified() {
+      const emailVerified = localStorage.getItem('email_verified') === 'true';
+      const addBtn = document.getElementById('addBtn');
+      
+      if (!emailVerified) {
+        addBtn.style.opacity = '0.5';
+        addBtn.style.pointerEvents = 'none';
+        addBtn.addEventListener('click', function(e) {
+          e.preventDefault();
+          showToast('请先验证邮箱', 'warning');
+        });
+      }
+    }
+
+    async function loadStatistics() {
+      const weekResult = await fetchStatistics(userId, 'week');
+      const monthResult = await fetchStatistics(userId, 'month');
+      
+      if (monthResult.success) {
+        document.getElementById('totalHours').textContent = parseFloat(monthResult.data.total_hours).toFixed(1);
+        document.getElementById('oneOnOneHours').textContent = parseFloat(monthResult.data.one_on_one_hours).toFixed(1);
+        document.getElementById('groupHours').textContent = parseFloat(monthResult.data.group_hours).toFixed(1);
+      }
+    }
+
+    async function loadLessons() {
+      const result = await fetchLessons(userId);
+      const lessonList = document.getElementById('lessonList');
+      
+      if (result.success && result.data.length > 0) {
+        lessonList.innerHTML = result.data.map(lesson => createLessonItem(lesson)).join('');
+        initSlideDelete();
+      } else {
+        lessonList.innerHTML = `
+          <li class="empty-state">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M19 4h-14a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2z"/>
+              <rect x="1" y="9" width="22" height="12"/>
+              <path d="M16 2v4"/>
+              <path d="M8 2v4"/>
+              <path d="M3 13h18"/>
+            </svg>
+            <p>暂无课时记录</p>
+          </li>
+        `;
+      }
+    }
+
+    function createLessonItem(lesson) {
+      const typeClass = lesson.lesson_type === '一对一' ? 'one-on-one' : 'group';
+      return `
+        <li class="lesson-item" data-id="${lesson.id}">
+          <div class="delete-slider">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+            </svg>
+          </div>
+          <div class="lesson-content">
+            <div class="lesson-info">
+              <div class="lesson-date">${lesson.date}</div>
+              <div class="lesson-time">${formatTime(lesson.start_time)} - ${formatTime(lesson.end_time)}</div>
+              <span class="lesson-type ${typeClass}">${lesson.lesson_type}</span>
+              <span class="lesson-student">${lesson.student}${lesson.lesson_type === '班课' ? ` (${lesson.student_count}人)` : ''}</span>
+            </div>
+            <div class="lesson-hours">${lesson.hours}课时</div>
+          </div>
+        </li>
+      `;
+    }
+
+    function formatTime(time) {
+      if (!time) return '';
+      const t = new Date(`2000-01-01T${time}`);
+      return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+    }
+
+    function initSlideDelete() {
+      const items = document.querySelectorAll('.lesson-item');
+      
+      items.forEach(item => {
+        const content = item.querySelector('.lesson-content');
+        const slider = item.querySelector('.delete-slider');
+        let startX = 0;
+        let currentX = 0;
+        let isDragging = false;
+
+        content.addEventListener('touchstart', (e) => {
+          startX = e.touches[0].clientX;
+          isDragging = true;
+        });
+
+        content.addEventListener('touchmove', (e) => {
+          if (!isDragging) return;
+          const diff = startX - e.touches[0].clientX;
+          currentX = Math.max(0, Math.min(80, diff));
+          content.style.transform = `translateX(-${currentX}px)`;
+          slider.classList.toggle('show', currentX > 10);
+        });
+
+        content.addEventListener('touchend', () => {
+          if (!isDragging) return;
+          isDragging = false;
+          
+          if (currentX > 72) {
+            const id = item.dataset.id;
+            handleDelete(id, item);
+          } else {
+            content.style.transform = '';
+            slider.classList.remove('show');
+          }
+          currentX = 0;
+        });
+      });
+    }
+
+    async function handleDelete(id, item) {
+      const result = await deleteLesson(id);
+      if (result.success) {
+        item.style.transition = 'opacity 0.3s';
+        item.style.opacity = '0';
+        setTimeout(() => {
+          item.remove();
+          loadStatistics();
+        }, 300);
+        showToast('删除成功');
+      } else {
+        showToast('删除失败', 'error');
+      }
+    }
+
+    checkEmailVerified();
+    loadStatistics();
+    loadLessons();
+  </script>
+</body>
+</html>
