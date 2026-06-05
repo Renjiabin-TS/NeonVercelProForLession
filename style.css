@@ -156,9 +156,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  position: relative;
-  z-index: 2;
-  background: #fff;
+  gap: 15px;
 }
 
 .lesson-info {
@@ -723,4 +721,147 @@ body {
 
 .action-buttons .btn {
   flex: 1;
+}
+.calendar-day.has-one-on-one {
+  color: #2563eb !important;
+  font-weight: 600 !important;
+}
+
+.calendar-day.has-group {
+  color: #16a34a !important;
+  font-weight: 600 !important;
+}
+
+.calendar-day.has-both {
+  color: #dc2626 !important;
+  font-weight: 600 !important;
+}
+
+.lesson-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.action-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: #f3f4f6;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.action-btn:hover {
+  background: #e5e7eb;
+}
+
+.action-btn svg {
+  width: 16px;
+  height: 16px;
+  color: #667eea;
+}
+
+.edit-btn svg {
+  stroke: currentColor;
+}
+
+.delete-btn svg {
+  fill: #ef4444;
+}
+
+.modal-footer {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #f3f4f6;
+}
+
+.modal-footer .btn {
+  flex: 1;
+}
+
+.btn-danger {
+  background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+  color: white;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.verification-section {
+  margin-top: 20px;
+}
+
+.verification-label {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.verification-numbers {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.verification-number {
+  width: 50px;
+  height: 50px;
+  border: 2px solid #e5e7eb;
+  border-radius: 12px;
+  font-size: 20px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fff;
+}
+
+.verification-number:hover {
+  border-color: #667eea;
+}
+
+.verification-number.correct {
+  background: #10b981;
+  border-color: #10b981;
+  color: white;
+}
+
+.verification-status {
+  text-align: center;
+  font-size: 13px;
+  padding: 10px;
+  border-radius: 8px;
+}
+
+.verification-status.success {
+  background: #dcfce7;
+  color: #16a34a;
+}
+
+.verification-status.progress {
+  background: #fef3c7;
+  color: #f59e0b;
+}
+
+.verification-status.error {
+  background: #fee2e2;
+  color: #ef4444;
+}
+
+.edit-modal {
+  padding-bottom: 100px;
+}
+
+.delete-modal {
+  max-height: 70vh;
 }

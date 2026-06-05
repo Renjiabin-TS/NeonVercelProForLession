@@ -46,6 +46,22 @@ async function handleGet(req, res) {
   }
 }
 
+function formatLessonDates(lessons) {
+  return lessons.map(row => {
+    if (!(row.date instanceof Date)) {
+      return { ...row, date: String(row.date) };
+    }
+    const d = new Date(row.date.getTime());
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return {
+      ...row,
+      date: `${year}-${month}-${day}`
+    };
+  });
+}
+
 async function handleGetList(req, res) {
   const { user_id, limit = 20 } = req.query;
   
@@ -54,7 +70,7 @@ async function handleGetList(req, res) {
     [user_id, parseInt(limit)]
   );
   
-  res.status(200).json({ success: true, data: result.rows });
+  res.status(200).json({ success: true, data: formatLessonDates(result.rows) });
 }
 
 async function handleGetById(req, res) {
@@ -68,7 +84,7 @@ async function handleGetById(req, res) {
   if (result.rows.length === 0) {
     res.status(404).json({ success: false, message: '课时不存在' });
   } else {
-    res.status(200).json({ success: true, data: result.rows[0] });
+    res.status(200).json({ success: true, data: formatLessonDates(result.rows)[0] });
   }
 }
 
@@ -83,7 +99,7 @@ async function handleGetByMonth(req, res) {
     [user_id, startDate, endDate]
   );
   
-  res.status(200).json({ success: true, data: result.rows });
+  res.status(200).json({ success: true, data: formatLessonDates(result.rows) });
 }
 
 async function handleGetByDate(req, res) {
@@ -94,7 +110,7 @@ async function handleGetByDate(req, res) {
     [user_id, date]
   );
   
-  res.status(200).json({ success: true, data: result.rows });
+  res.status(200).json({ success: true, data: formatLessonDates(result.rows) });
 }
 
 async function handleGetStatistics(req, res) {
@@ -138,7 +154,7 @@ async function handleCreateLesson(req, res) {
     [user_id, user_name, date, start_time, end_time, lesson_type, teacher, student, student_count || 1, hours]
   );
   
-  res.status(201).json({ success: true, data: result.rows[0] });
+  res.status(201).json({ success: true, data: formatLessonDates(result.rows)[0] });
 }
 
 async function handleCheckConflict(req, res) {
@@ -173,7 +189,7 @@ async function handlePut(req, res) {
   if (result.rows.length === 0) {
     res.status(404).json({ success: false, message: '课时不存在' });
   } else {
-    res.status(200).json({ success: true, data: result.rows[0] });
+    res.status(200).json({ success: true, data: formatLessonDates(result.rows)[0] });
   }
 }
 

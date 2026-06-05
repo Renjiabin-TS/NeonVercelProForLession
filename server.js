@@ -13,6 +13,62 @@ app.use(express.static('.'));
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
+app.post('/api/users', async (req, res) => {
+  try {
+    const { user_id, email, name } = req.body;
+    
+    let result = await pool.query(
+      'UPDATE users SET email = $1, name = $2, email_verified = true WHERE user_id = $3 RETURNING *',
+      [email, name || '用户', user_id]
+    );
+    
+    if (result.rows.length === 0) {
+      result = await pool.query(
+        'INSERT INTO users (user_id, email, name, email_verified) VALUES ($1, $2, $3, true) RETURNING *',
+        [user_id, email, name || '用户']
+      );
+    }
+    
+    res.json({ success: true, data: result.rows[0] });
+  } catch (error) {
+    console.error('User save error:', error);
+    res.status(500).json({ success: false, message: '保存失败' });
+  }
+});
+
+app.get('/api/users/:user_id', async (req, res) => {
+  try {
+    const user_id = req.params.user_id;
+    
+    const result = await pool.query('SELECT * FROM users WHERE user_id = $1', [user_id]);
+    
+    if (result.rows.length === 0) {
+      res.status(404).json({ success: false, message: '用户不存在' });
+    } else {
+      res.json({ success: true, data: result.rows[0] });
+    }
+  } catch (error) {
+    console.error('User query error:', error);
+    res.status(500).json({ success: false, message: '查询失败' });
+  }
+});
+
+function formatLessonDates(lessons) {
+  return lessons.map(row => {
+    if (!(row.date instanceof Date)) {
+      return { ...row, date: String(row.date) };
+    }
+    const d = new Date(row.date.getTime());
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return {
+      ...row,
+      date: `${year}-${month}-${day}`
+    };
+  });
+}
+
 app.get('/api/lessons', async (req, res) => {
   try {
     const { user_id, limit = 20 } = req.query;
@@ -20,7 +76,7 @@ app.get('/api/lessons', async (req, res) => {
       'SELECT * FROM lessons WHERE user_id = $1 ORDER BY date DESC, start_time DESC LIMIT $2',
       [user_id, parseInt(limit)]
     );
-    res.json({ success: true, data: result.rows });
+    res.json({ success: true, data: formatLessonDates(result.rows) });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -65,12 +121,7 @@ app.get('/api/lessons/month', async (req, res) => {
       [user_id, startDate, endDate]
     );
     
-    const formattedData = result.rows.map(row => ({
-      ...row,
-      date: row.date.toISOString ? row.date.toISOString().split('T')[0] : String(row.date)
-    }));
-    
-    res.json({ success: true, data: formattedData });
+    res.json({ success: true, data: formatLessonDates(result.rows) });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -84,7 +135,7 @@ app.get('/api/lessons/date', async (req, res) => {
       'SELECT * FROM lessons WHERE user_id = $1 AND date = $2 ORDER BY start_time',
       [user_id, date]
     );
-    res.json({ success: true, data: result.rows });
+    res.json({ success: true, data: formatLessonDates(result.rows) });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -99,7 +150,7 @@ app.get('/api/lessons/:id', async (req, res) => {
     if (result.rows.length === 0) {
       res.status(404).json({ success: false, message: '课时不存在' });
     } else {
-      res.json({ success: true, data: result.rows[0] });
+      res.json({ success: true, data: formatLessonDates(result.rows)[0] });
     }
   } catch (error) {
     console.error('Error:', error);
@@ -116,7 +167,7 @@ app.post('/api/lessons', async (req, res) => {
       [user_id, user_name, date, start_time, end_time, lesson_type, teacher, student, student_count || 1, hours]
     );
     
-    res.status(201).json({ success: true, data: result.rows[0] });
+    res.status(201).json({ success: true, data: formatLessonDates(result.rows)[0] });
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, message: error.message });
@@ -157,7 +208,7 @@ app.put('/api/lessons/:id', async (req, res) => {
     if (result.rows.length === 0) {
       res.status(404).json({ success: false, message: '课时不存在' });
     } else {
-      res.json({ success: true, data: result.rows[0] });
+      res.json({ success: true, data: formatLessonDates(result.rows)[0] });
     }
   } catch (error) {
     console.error('Error:', error);

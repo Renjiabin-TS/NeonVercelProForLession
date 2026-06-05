@@ -284,6 +284,13 @@
         if (result.success) {
           localStorage.setItem('email', value);
           localStorage.setItem('email_verified', 'true');
+          
+          await fetch('/api/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, email: value, name: getUserName() })
+          });
+          
           document.getElementById('profileEmail').textContent = value;
           document.getElementById('emailStatus').textContent = '✓ 已验证';
           document.getElementById('emailStatus').style.color = '#10b981';

@@ -1,5 +1,12 @@
 {
+  "buildCommand": "npm run build",
+  "outputDirectory": ".",
+  "installCommand": "npm install",
+  "framework": null,
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
   "env": {
-    "DATABASE_URL": "postgresql://neondb_owner:npg_1ETdrZiGwfC7@ep-aged-mode-aoqfuv13-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    "DATABASE_URL": "postgresql://neondb_owner:npg_1ETdrZiGwfC7@ep-aged-mode-aoqfuv13-pooler.c-2.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require&options=--timezone=Asia/Shanghai"
   }
 }

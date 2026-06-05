@@ -80,11 +80,108 @@
     </div>
   </div>
 
+  <div class="modal-overlay" id="editModal" style="display: none;">
+    <div class="modal-content edit-modal">
+      <button class="modal-close" id="closeEditModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18"/>
+          <path d="M6 6l12 12"/>
+        </svg>
+      </button>
+      <div class="modal-title">编辑课时</div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">日期</label>
+          <input type="date" id="editDate" class="form-control" required>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">开始时间</label>
+            <input type="time" id="editStartTime" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">结束时间</label>
+            <input type="time" id="editEndTime" class="form-control" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">课时数</label>
+          <input type="text" id="editHours" class="form-control" readonly value="0.0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">课程类型</label>
+          <div class="type-selector">
+            <div class="type-option active" data-type="一对一">一对一</div>
+            <div class="type-option" data-type="班课">班课</div>
+          </div>
+        </div>
+        <div class="form-group" id="editStudentCountGroup" style="display: none;">
+          <label class="form-label">学生数量</label>
+          <input type="number" id="editStudentCount" class="form-control" min="1" value="1">
+        </div>
+        <div class="form-group">
+          <label class="form-label">老师</label>
+          <input type="text" id="editTeacher" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">学生</label>
+          <input type="text" id="editStudent" class="form-control" required>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelEditBtn">取消</button>
+        <button class="btn btn-primary" id="saveEditBtn">保存修改</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="deleteModal" style="display: none;">
+    <div class="modal-content delete-modal">
+      <button class="modal-close" id="closeDeleteModal">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18"/>
+          <path d="M6 6l12 12"/>
+        </svg>
+      </button>
+      <div class="modal-title">确认删除</div>
+      <div class="modal-body">
+        <p>确定要删除这条课时记录吗？</p>
+        <div class="verification-section">
+          <div class="verification-label">请按顺序点击数字：</div>
+          <div class="verification-numbers" id="verificationNumbers"></div>
+        </div>
+        <div class="verification-status" id="verificationStatus"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="cancelDeleteBtn">取消</button>
+        <button class="btn btn-danger" id="confirmDeleteBtn" disabled>确认删除</button>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
-    import { generateUserId, getUserName, showToast } from './utils.js';
-    import { fetchLessons, fetchStatistics, deleteLesson } from './api.js';
+    import { generateUserId, getUserName, showToast, formatDate, formatTime, calculateHours } from './utils.js';
+    import { fetchLessons, fetchStatistics, deleteLesson, updateLesson, getLessonById } from './api.js';
 
     const userId = generateUserId();
+
+    async function loadUserInfo() {
+      const response = await fetch(`/api/users/${userId}`);
+      const result = await response.json();
+      if (result.success) {
+        const user = result.data;
+        if (user.email) {
+          localStorage.setItem('email', user.email);
+        }
+        if (user.email_verified !== undefined) {
+          localStorage.setItem('email_verified', String(user.email_verified));
+        }
+        if (user.name) {
+          localStorage.setItem('user_name', user.name);
+          document.getElementById('userName').textContent = user.name;
+        }
+      }
+    }
 
     document.getElementById('userName').textContent = getUserName();
 
@@ -119,7 +216,7 @@
       
       if (result.success && result.data.length > 0) {
         lessonList.innerHTML = result.data.map(lesson => createLessonItem(lesson)).join('');
-        initSlideDelete();
+        initLessonActions();
       } else {
         lessonList.innerHTML = `
           <li class="empty-state">
@@ -140,84 +237,273 @@
       const typeClass = lesson.lesson_type === '一对一' ? 'one-on-one' : 'group';
       return `
         <li class="lesson-item" data-id="${lesson.id}">
-          <div class="delete-slider">
-            <svg viewBox="0 0 24 24" fill="currentColor">
-              <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
-            </svg>
-          </div>
           <div class="lesson-content">
             <div class="lesson-info">
-              <div class="lesson-date">${lesson.date}</div>
+              <div class="lesson-date">${formatDate(lesson.date)}</div>
               <div class="lesson-time">${formatTime(lesson.start_time)} - ${formatTime(lesson.end_time)}</div>
               <span class="lesson-type ${typeClass}">${lesson.lesson_type}</span>
               <span class="lesson-student">${lesson.student}${lesson.lesson_type === '班课' ? ` (${lesson.student_count}人)` : ''}</span>
             </div>
             <div class="lesson-hours">${lesson.hours}课时</div>
+            <div class="lesson-actions">
+              <button class="action-btn edit-btn" data-id="${lesson.id}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+              </button>
+              <button class="action-btn delete-btn" data-id="${lesson.id}">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                </svg>
+              </button>
+            </div>
           </div>
         </li>
       `;
     }
 
-    function formatTime(time) {
-      if (!time) return '';
-      const t = new Date(`2000-01-01T${time}`);
-      return String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
-    }
-
-    function initSlideDelete() {
+    function initLessonActions() {
       const items = document.querySelectorAll('.lesson-item');
       
       items.forEach(item => {
-        const content = item.querySelector('.lesson-content');
-        const slider = item.querySelector('.delete-slider');
-        let startX = 0;
-        let currentX = 0;
-        let isDragging = false;
+        const editBtn = item.querySelector('.edit-btn');
+        const deleteBtn = item.querySelector('.delete-btn');
+        
+        if (editBtn) {
+          editBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = editBtn.dataset.id;
+            openEditModal(id);
+          });
+        }
+        
+        if (deleteBtn) {
+          deleteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const id = deleteBtn.dataset.id;
+            openDeleteModal(id);
+          });
+        }
+      });
+    }
 
-        content.addEventListener('touchstart', (e) => {
-          startX = e.touches[0].clientX;
-          isDragging = true;
-        });
+    let currentEditId = null;
+    let currentDeleteId = null;
+    let editLessonType = '一对一';
+    let verificationSequence = [];
+    let userClickSequence = [];
 
-        content.addEventListener('touchmove', (e) => {
-          if (!isDragging) return;
-          const diff = startX - e.touches[0].clientX;
-          currentX = Math.max(0, Math.min(80, diff));
-          content.style.transform = `translateX(-${currentX}px)`;
-          slider.classList.toggle('show', currentX > 10);
-        });
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
 
-        content.addEventListener('touchend', () => {
-          if (!isDragging) return;
-          isDragging = false;
+    function renderVerificationNumbers() {
+      const numbers = [1, 2, 3, 4];
+      verificationSequence = [...numbers];
+      userClickSequence = [];
+      const shuffled = shuffleArray(numbers);
+      
+      const container = document.getElementById('verificationNumbers');
+      container.innerHTML = shuffled.map(num => `
+        <button class="verification-number" data-num="${num}">${num}</button>
+      `).join('');
+      
+      const status = document.getElementById('verificationStatus');
+      status.textContent = '';
+      status.className = 'verification-status';
+      
+      document.querySelectorAll('.verification-number').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const num = parseInt(btn.dataset.num);
+          const expected = verificationSequence[userClickSequence.length];
           
-          if (currentX > 72) {
-            const id = item.dataset.id;
-            handleDelete(id, item);
+          if (num === expected) {
+            userClickSequence.push(num);
+            btn.classList.add('correct');
+            
+            if (userClickSequence.length === verificationSequence.length) {
+              status.textContent = '验证成功！';
+              status.className = 'verification-status success';
+              document.getElementById('confirmDeleteBtn').disabled = false;
+            } else {
+              status.textContent = `已按顺序点击: ${userClickSequence.join(' → ')}`;
+              status.className = 'verification-status progress';
+            }
           } else {
-            content.style.transform = '';
-            slider.classList.remove('show');
+            userClickSequence = [];
+            status.textContent = '请按从1到4的顺序点击数字';
+            status.className = 'verification-status error';
+            document.querySelectorAll('.verification-number').forEach(b => b.classList.remove('correct'));
+            document.getElementById('confirmDeleteBtn').disabled = true;
           }
-          currentX = 0;
         });
       });
     }
 
-    async function handleDelete(id, item) {
-      const result = await deleteLesson(id);
+    async function openEditModal(id) {
+      currentEditId = id;
+      const result = await getLessonById(id);
+      
       if (result.success) {
-        item.style.transition = 'opacity 0.3s';
-        item.style.opacity = '0';
-        setTimeout(() => {
-          item.remove();
-          loadStatistics();
-        }, 300);
-        showToast('删除成功');
-      } else {
-        showToast('删除失败', 'error');
+        const lesson = result.data;
+        document.getElementById('editDate').value = lesson.date;
+        document.getElementById('editStartTime').value = lesson.start_time.slice(0, 5);
+        document.getElementById('editEndTime').value = lesson.end_time.slice(0, 5);
+        document.getElementById('editTeacher').value = lesson.teacher;
+        document.getElementById('editStudent').value = lesson.student;
+        
+        editLessonType = lesson.lesson_type;
+        document.querySelectorAll('.type-selector .type-option').forEach(opt => {
+          opt.classList.toggle('active', opt.dataset.type === editLessonType);
+        });
+        
+        if (editLessonType === '班课') {
+          document.getElementById('editStudentCountGroup').style.display = 'block';
+          document.getElementById('editStudentCount').value = lesson.student_count || 1;
+        } else {
+          document.getElementById('editStudentCountGroup').style.display = 'none';
+        }
+        
+        updateEditHours();
+        document.getElementById('editModal').style.display = 'flex';
       }
     }
 
+    function updateEditHours() {
+      const start = document.getElementById('editStartTime').value;
+      const end = document.getElementById('editEndTime').value;
+      if (start && end) {
+        const hours = calculateHours(start, end);
+        document.getElementById('editHours').value = hours.toFixed(1);
+      }
+    }
+
+    async function openDeleteModal(id) {
+      currentDeleteId = id;
+      renderVerificationNumbers();
+      document.getElementById('confirmDeleteBtn').disabled = true;
+      document.getElementById('deleteModal').style.display = 'flex';
+    }
+
+    async function handleDelete(id) {
+      const result = await deleteLesson(id);
+      if (result.success) {
+        document.getElementById('deleteModal').style.display = 'none';
+        showToast('删除成功');
+        loadLessons();
+        loadStatistics();
+      } else {
+        showToast('删除失败', 'error');
+        document.getElementById('confirmDeleteBtn').disabled = false;
+      }
+      currentDeleteId = null;
+      userClickSequence = [];
+    }
+
+    async function handleUpdate() {
+      const date = document.getElementById('editDate').value;
+      const startTime = document.getElementById('editStartTime').value;
+      const endTime = document.getElementById('editEndTime').value;
+      const teacher = document.getElementById('editTeacher').value;
+      const student = document.getElementById('editStudent').value;
+      const studentCount = editLessonType === '班课' ? parseInt(document.getElementById('editStudentCount').value) || 1 : 1;
+      const hours = parseFloat(document.getElementById('editHours').value);
+
+      if (!date || !startTime || !endTime || !teacher || !student) {
+        showToast('请填写完整信息', 'error');
+        return;
+      }
+
+      const data = {
+        user_name: getUserName(),
+        date,
+        start_time: startTime + ':00',
+        end_time: endTime + ':00',
+        lesson_type: editLessonType,
+        teacher,
+        student,
+        student_count: studentCount,
+        hours
+      };
+
+      const result = await updateLesson(currentEditId, data);
+      if (result.success) {
+        document.getElementById('editModal').style.display = 'none';
+        showToast('更新成功');
+        loadLessons();
+        loadStatistics();
+      } else {
+        showToast(result.message || '更新失败', 'error');
+      }
+    }
+
+    document.querySelectorAll('.type-selector .type-option').forEach(option => {
+      option.addEventListener('click', () => {
+        document.querySelectorAll('.type-selector .type-option').forEach(opt => opt.classList.remove('active'));
+        option.classList.add('active');
+        editLessonType = option.dataset.type;
+        document.getElementById('editStudentCountGroup').style.display = editLessonType === '班课' ? 'block' : 'none';
+      });
+    });
+
+    document.getElementById('editStartTime').addEventListener('change', updateEditHours);
+    document.getElementById('editEndTime').addEventListener('change', updateEditHours);
+
+    document.getElementById('closeEditModal').addEventListener('click', () => {
+      document.getElementById('editModal').style.display = 'none';
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', () => {
+      document.getElementById('editModal').style.display = 'none';
+    });
+
+    document.getElementById('saveEditBtn').addEventListener('click', handleUpdate);
+
+    document.getElementById('closeDeleteModal').addEventListener('click', () => {
+      document.getElementById('deleteModal').style.display = 'none';
+      currentDeleteId = null;
+      userClickSequence = [];
+    });
+
+    document.getElementById('cancelDeleteBtn').addEventListener('click', () => {
+      document.getElementById('deleteModal').style.display = 'none';
+      currentDeleteId = null;
+      userClickSequence = [];
+    });
+
+    document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+      const btn = document.getElementById('confirmDeleteBtn');
+      if (btn.disabled) {
+        showToast('请先完成验证', 'warning');
+        return;
+      }
+      if (!currentDeleteId) {
+        showToast('未选择要删除的记录', 'error');
+        return;
+      }
+      btn.disabled = true;
+      await handleDelete(currentDeleteId);
+    });
+
+    document.getElementById('editModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('editModal')) {
+        document.getElementById('editModal').style.display = 'none';
+      }
+    });
+
+    document.getElementById('deleteModal').addEventListener('click', (e) => {
+      if (e.target === document.getElementById('deleteModal')) {
+        document.getElementById('deleteModal').style.display = 'none';
+      }
+    });
+
+    loadUserInfo();
     checkEmailVerified();
     loadStatistics();
     loadLessons();

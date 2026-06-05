@@ -109,15 +109,16 @@
       if (result.success) {
         lessonsByDate = {};
         result.data.forEach(lesson => {
-          if (!lessonsByDate[lesson.date]) {
-            lessonsByDate[lesson.date] = { oneOnOne: false, group: false, lessons: [] };
+          const dateKey = lesson.date;
+          if (!lessonsByDate[dateKey]) {
+            lessonsByDate[dateKey] = { oneOnOne: false, group: false, lessons: [] };
           }
           if (lesson.lesson_type === '一对一') {
-            lessonsByDate[lesson.date].oneOnOne = true;
+            lessonsByDate[dateKey].oneOnOne = true;
           } else {
-            lessonsByDate[lesson.date].group = true;
+            lessonsByDate[dateKey].group = true;
           }
-          lessonsByDate[lesson.date].lessons.push(lesson);
+          lessonsByDate[dateKey].lessons.push(lesson);
         });
       }
       
